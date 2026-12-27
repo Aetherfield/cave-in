@@ -44,7 +44,7 @@ CI 会去读这一局的导播台，确认这个人挖过，再把他的节奏�
 | `hbclilabmcp` | hb-cli-lab 的 MCP |
 | `hbclilabauto` | hb-cli-lab 自动挖 |
 
-hb 遥测里有这个人这一局的记录时，CI 会自动打上 hb 的标签。别的自己打，不确定就不打，打完再打 `confirmed`。
+hb 遥测里有这个人这一局的记录时，CI 会自动打上 hb 的标签；三方客户端报的名字只写在评论里。别的自己打，不确定就不打，打完再打 `confirmed`。
 
 不是自动操作的，直接关掉 Issue。被误判的人在原来的 Issue 里回复就行。
 

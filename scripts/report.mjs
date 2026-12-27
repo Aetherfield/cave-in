@@ -16,6 +16,9 @@ const MCP_HOUR_DIGS = 40;
 /** 挖得比这少，不拿来和别人比 */
 const ENOUGH_DIGS = 20;
 
+/** 遥测里的客户端最多写几种：名字是自己报的，能报很多个 */
+const USAGE_SHOWN = 10;
+
 /** 给举报的人看的错：写进评论里 */
 export class ReportError extends Error {}
 
@@ -167,7 +170,7 @@ export function reportComment(hb, result, usage) {
     return `| ${label} | ${n} |`;
   });
   return [
-    markOf({ hb, uid: result.uid, name: result.name, digs: pace.digs, fastest: pace.fastest, median: pace.median, spread: pace.spread, streak: pace.streak, ...(usage && Object.keys(usage).length ? { usage } : {}) }),
+    markOf({ hb, uid: result.uid, name: result.name, digs: pace.digs, fastest: pace.fastest, median: pace.median, spread: pace.spread, streak: pace.streak, ...(usage?.length ? { usage: Object.fromEntries(usage.slice(0, USAGE_SHOWN)) } : {}) }),
     `**导播台核对过了**：\`${result.name}\`（编号 ${result.uid}）在[这一局](${directorUrl(hb)})挖了 ${pace.digs} 下，从第 ${result.first} 挖到第 ${result.last} 挖。这一局的冷却是 ${cooldown / 1000} 秒。`,
     "",
     `| | 他 | 同局中位数 | 排名（${count} 人） |`,
@@ -197,10 +200,10 @@ export function reportComment(hb, result, usage) {
 
 function usageText(usage, digs) {
   if (!usage) return "这次没读到。";
-  const entries = Object.entries(usage);
-  if (!entries.length) return "没有他在这一局的记录。没有记录不代表没用 hb。";
-  const total = entries.reduce((sum, [, n]) => sum + n, 0);
-  return `${entries.map(([name, n]) => `\`${name}\` ${n} 下`).join("，")}，一共 ${total} 下；导播台里是 ${digs} 下。`;
+  if (!usage.length) return "没有他在这一局的记录。没有记录不代表没用 hb。";
+  const total = usage.reduce((sum, [, n]) => sum + n, 0);
+  const rest = usage.length - USAGE_SHOWN;
+  return `${usage.slice(0, USAGE_SHOWN).map(([name, n]) => `\`${name}\` ${n} 下`).join("，")}${rest > 0 ? `，还有 ${rest} 种` : ""}，一共 ${total} 下；导播台里是 ${digs} 下。`;
 }
 
 export const problemComment = (message) => `${MARK} -->\n**没核对成**：${message}`;

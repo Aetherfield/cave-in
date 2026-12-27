@@ -73,12 +73,15 @@ test("评论里藏的数据读得回来，进名单、合并、撤销", () => {
 
 test("hb 遥测：写进评论和记录，没有、读不到分得开，乱七八糟的不收", () => {
   const result = analyze(replay(), "Steady");
-  const usage = usageOf({ clients: { hbcli: 191, hbclimcp: 10, hbclilab: 0, "x --> @y": 3 } });
-  assert.deepEqual(usage, { hbcli: 191, hbclimcp: 10 });
+  const usage = usageOf({ clients: { hbcli: 191, hbclimcp: 10, hbclilab: 0, "x --> @y": 3, "名字": 3, HBCLI: 1, half: 1.5 } });
+  assert.deepEqual(usage, [["hbcli", 191], ["hbclimcp", 10], ["HBCLI", 1]]);
   const comment = reportComment(HB, result, usage);
-  assert.match(comment, /`hbcli` 191 下，`hbclimcp` 10 下，一共 201 下；导播台里是 201 下/);
-  assert.deepEqual(readMark(comment).usage, usage);
-  assert.match(reportComment(HB, result, {}), /没有他在这一局的记录/);
+  assert.match(comment, /`hbcli` 191 下，`hbclimcp` 10 下，`HBCLI` 1 下，一共 202 下；导播台里是 201 下/);
+  assert.deepEqual(readMark(comment).usage, { hbcli: 191, hbclimcp: 10, HBCLI: 1 });
+  const many = reportComment(HB, result, usageOf({ clients: Object.fromEntries(Array.from({ length: 500 }, (_, i) => [`c${i}`, 1])) }));
+  assert.match(many, /还有 490 种，一共 500 下/);
+  assert.equal(Object.keys(readMark(many).usage).length, 10);
+  assert.match(reportComment(HB, result, []), /没有他在这一局的记录/);
   assert.match(reportComment(HB, result, null), /这次没读到/);
   for (const bad of [null, {}, { clients: [] }, { clients: "hbcli" }]) assert.throws(() => usageOf(bad));
 });

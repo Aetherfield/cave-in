@@ -14,7 +14,8 @@ try {
   const result = analyze(await loadReplay(hb), name);
   const usage = await hbUsage(hb, result.uid);
   comment = reportComment(hb, result, usage);
-  clients = Object.keys(usage ?? {});
+  // 只给认识的打标签：三方客户端的名字是自己起的
+  clients = (usage ?? []).map(([client]) => client).filter((client) => clientNames.includes(client));
   same = before?.hb === hb && before.uid === result.uid;
 } catch (error) {
   if (!(error instanceof ReportError)) throw error;

@@ -13,7 +13,7 @@ export const clientNames = CLIENTS.map(([name]) => name);
 
 const TELEMETRY = process.env.TELEMETRY_URL ?? "https://hb-telemetry.abnt.it";
 
-/** 他在这一局用 hb 的什么挖了几下，比如 { hbcli: 116 }；没有记录是 {}，读不到是 null */
+/** 他在这一局用 hb 的什么挖了几下，比如 [["hbcli", 116]]；没有记录是 []，读不到是 null */
 export async function hbUsage(hb, uid) {
   try {
     const response = await fetch(`${TELEMETRY}/usage?hb=${hb}&uid=${uid}`, { signal: AbortSignal.timeout(20_000) });
@@ -25,8 +25,13 @@ export async function hbUsage(hb, uid) {
   }
 }
 
-/** 只留认识的名字和正整数 */
+/** 客户端自己报的名字，区分大小写，和遥测服务的规矩一样 */
+const NAME = /^[A-Za-z0-9]{1,32}$/;
+
+/** 三方客户端的名字也收；挖得多的在前 */
 export function usageOf(body) {
   if (!body?.clients || typeof body.clients !== "object" || Array.isArray(body.clients)) throw new Error("格式不对");
-  return Object.fromEntries(clientNames.filter((name) => Number.isInteger(body.clients[name]) && body.clients[name] > 0).map((name) => [name, body.clients[name]]));
+  return Object.entries(body.clients)
+    .filter(([name, n]) => NAME.test(name) && Number.isSafeInteger(n) && n > 0)
+    .sort((a, b) => b[1] - a[1]);
 }
