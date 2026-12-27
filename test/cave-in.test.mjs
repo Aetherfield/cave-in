@@ -40,7 +40,7 @@ test("节奏：间隔、排名、一口气；道具炸开的不算间隔", () =>
   assert.throws(() => analyze(replay(), "nobody"), ReportError);
 });
 
-test("hb MCP：太快、一小时太多的排除，慢的少的排除不了", () => {
+test("hb-cli MCP：太快、一小时太多的排除，慢的少的排除不了", () => {
   const paced = (n, gap) => {
     const one = replay();
     one.digs = Array.from({ length: n }, (_, i) => ({ s: i + 1, u: 1, c: 1, i: 0, k: "coal", t: 1_000_000 + i * gap }));

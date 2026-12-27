@@ -21,7 +21,8 @@ CI 会去读这一局的导播台，确认这个人挖过，再把他的节奏�
 
 ## 什么算自动操作
 
-- **[hb](https://github.com/Aetherfield/hb-cli) 的 MCP 算**：挖哪一格是 AI 选的，本人授权过也算
+- **MCP 算**（`hbclimcp`、`hbclilabmcp`）：挖哪一格是 AI 选的，本人授权过也算
+- **lab 的自动模式算**（`hbclilabauto`）
 - 别的由维护者看过回放再定
 
 ## 维护
@@ -30,7 +31,18 @@ CI 会去读这一局的导播台，确认这个人挖过，再把他的节奏�
 |---|---|
 | `confirmed` | 进名单，关掉 Issue |
 | `revoked` | 撤掉这个 Issue 的记录，没有别的记录就移出名单 |
-| `官方网页` `hbcli` `hbmcp` | 用什么客户端挖的，打 `confirmed` 时一起记进 `list.json` |
+| 客户端标签 | 打 `confirmed` 时一起记进 `list.json` |
+
+客户端标签：
+
+| 标签 | 用什么挖的 |
+|---|---|
+| `官方网页` | 红包站上的网页 |
+| `hbcli` | [hb-cli](https://github.com/Aetherfield/hb-cli) |
+| `hbclimcp` | hb-cli 的 MCP |
+| `hbclilab` | hb-cli-lab |
+| `hbclilabmcp` | hb-cli-lab 的 MCP |
+| `hbclilabauto` | hb-cli-lab 自动挖 |
 
 先打客户端，再打 `confirmed`。导播台不记客户端，不确定就不打。
 
