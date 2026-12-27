@@ -1,0 +1,27 @@
+name: 举报自动操作
+description: 矿洞夺宝里有人自动挖矿，附上那一局的导播台
+title: "[举报] "
+body:
+  - type: input
+    id: director
+    attributes:
+      label: 导播台链接
+      description: 等那一局结束，从游戏里点「导播台」，复制地址栏。结束以后这个地址谁都能打开。
+      placeholder: https://hbweb-kddb.lafi.sh/v3/director?hb=...
+    validations:
+      required: true
+  - type: input
+    id: username
+    attributes:
+      label: 用户名
+      description: 对方的 LINUX DO 用户名，一个 Issue 只写一个人。
+    validations:
+      required: true
+  - type: textarea
+    id: reason
+    attributes:
+      label: 哪里像自动操作
+      description: 写上大概第几挖到第几挖，方便在导播台里拖过去看。
+      placeholder: 第 1200 挖到第 1800 挖一直没停，每一下间隔都差不多……
+    validations:
+      required: true
