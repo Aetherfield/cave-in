@@ -130,7 +130,7 @@ export function analyze(replay, name) {
   };
 }
 
-/** 为什么不会是原版 hb-cli MCP 挖的；排除不了是 null。只管 hb-cli，不管 lab */
+/** 为什么不会是原版 hb-cli MCP 挖的；排除不了是 null */
 function notMcp({ gaps, times }) {
   const quick = gaps.filter((gap) => gap < MCP_GAP_MS).length;
   if (quick > 0) return `有 ${quick} 次间隔不到 ${MCP_GAP_MS / 1000} 秒`;
@@ -186,9 +186,9 @@ export function reportComment(hb, result) {
     "</details>",
     "",
     ...(pace.digs < ENOUGH_DIGS ? [`只挖了 ${pace.digs} 下，这些数字看不出什么。`, ""] : []),
-    `**客户端**：${result.notMcp ? `${result.notMcp}，不会全是原版 hb-cli MCP 挖的（lab 另说）。` : "只看间隔，排除不了 hb-cli MCP。"}官方网页会在冷却好的那一刻自动补发，手快的人间隔也很整齐；hb-cli 终端不补发，会慢一个网络来回。`,
+    `**客户端**：${result.notMcp ? `${result.notMcp}，不会全是原版 hb-cli MCP 挖的。` : "只看间隔，排除不了 hb-cli MCP。"}官方网页会在冷却好的那一刻自动补发，手快的人间隔也很整齐；hb-cli 终端不补发，会慢一个网络来回。`,
     "",
-    "维护者看过回放，先打客户端标签（`官方网页` 或 `hbcli` 开头的那几个，不确定就不打），再打 `confirmed` 进名单。不是自动操作就直接关掉。",
+    "维护者看过回放，先打客户端标签（`官方网页`、`hbcli`、`hbclimcp`，不确定就不打），再打 `confirmed` 进名单。不是自动操作就直接关掉。",
   ].join("\n");
 }
 

@@ -41,9 +41,6 @@ const CLIENTS = [
   ["官方网页", "1d76db", "用官方网页挖的"],
   ["hbcli", "5319e7", "用 hb-cli 挖的"],
   ["hbclimcp", "d93f0b", "用 hb-cli 的 MCP 挖的，算自动操作"],
-  ["hbclilab", "8a63d2", "用 hb-cli-lab 挖的"],
-  ["hbclilabmcp", "d93f0b", "用 hb-cli-lab 的 MCP 挖的，算自动操作"],
-  ["hbclilabauto", "d93f0b", "用 hb-cli-lab 自动挖的，算自动操作"],
 ];
 export const clientNames = CLIENTS.map(([name]) => name);
 
