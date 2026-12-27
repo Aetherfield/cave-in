@@ -29,13 +29,27 @@ test("没按模板、不是导播台、名字不对的都报给举报的人", ()
     assert.throws(() => parseReport(bad), ReportError, String(bad));
 });
 
-test("节奏：间隔、贴着冷却、一口气；道具炸开的不算间隔", () => {
-  const { uid, name, pace, others } = analyze(replay(), "steady");
-  assert.deepEqual([uid, name, pace.digs, pace.median, pace.spread, pace.tight], [1, "Steady", 201, 1050, 0, 1]);
+test("节奏：间隔、排名、一口气；道具炸开的不算间隔", () => {
+  const { uid, name, pace, count, ranks } = analyze(replay(), "steady");
+  assert.deepEqual([uid, name, pace.digs, pace.fastest, pace.median, pace.spread], [1, "Steady", 201, 1050, 1050, 0]);
   assert.deepEqual(pace.streak, { digs: 200, ms: 199 * 1050 });
-  assert.equal(others.count, 1);
+  assert.equal(count, 2);
+  assert.deepEqual(Object.values(ranks).map((each) => each.rank), [1, 1, 1, 1, 1]);
+  assert.deepEqual(Object.values(analyze(replay(), "human").ranks).map((each) => each.rank), [2, 2, 2, 2, 2]);
   assert.equal(analyze(replay(), "human").pace.streak.digs, 10);
   assert.throws(() => analyze(replay(), "nobody"), ReportError);
+});
+
+test("hb MCP：太快、一小时太多的排除，慢的少的排除不了", () => {
+  const paced = (n, gap) => {
+    const one = replay();
+    one.digs = Array.from({ length: n }, (_, i) => ({ s: i + 1, u: 1, c: 1, i: 0, k: "coal", t: 1_000_000 + i * gap }));
+    return analyze(one, "Steady").notMcp;
+  };
+  assert.match(paced(30, 1200), /29 次间隔/);
+  assert.match(paced(60, 2500), /一小时里挖了 60 下/);
+  assert.equal(paced(30, 2500), null);
+  assert.equal(paced(60, 180_000), null);
 });
 
 test("只挖了一下也写得出评论", () => {

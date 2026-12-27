@@ -5,6 +5,8 @@ import { closeIssue, event, ourComment, removeLabel, say } from "./github.mjs";
 import { confirm, renderJson, renderText, revoke } from "./list.mjs";
 import { parseReport, readMark, ReportError } from "./report.mjs";
 
+const CLIENTS = ["官方网页", "hbcli", "hbmcp"];
+
 const label = event.label.name;
 const { number } = event.issue;
 const branch = event.repository.default_branch;
@@ -52,7 +54,8 @@ if (label === "confirmed") {
     await removeLabel("confirmed");
     await say("没有和现在的 Issue 对得上的核对记录，没进名单。编辑一下 Issue 重新核对，再打 `confirmed`。");
   } else {
-    update((list) => confirm(list, mark, number, new Date().toISOString().slice(0, 10)), `名单：加入 ${mark.name}（#${number}）`);
+    const clients = event.issue.labels.map((each) => each.name).filter((name) => CLIENTS.includes(name));
+    update((list) => confirm(list, { ...mark, clients }, number, new Date().toISOString().slice(0, 10)), `名单：加入 ${mark.name}（#${number}）`);
     await removeLabel("revoked");
     await say(`\`${mark.name}\` 已进名单。`);
     await closeIssue();

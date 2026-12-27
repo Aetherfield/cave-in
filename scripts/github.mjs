@@ -41,6 +41,9 @@ const LABELS = [
   ["needs-info", "fbca04", "没核对成，要改一下 Issue"],
   ["confirmed", "b60205", "维护者确认，进名单"],
   ["revoked", "c5def5", "维护者撤销，移出名单"],
+  ["官方网页", "1d76db", "用官方网页挖的"],
+  ["hbcli", "5319e7", "用 hb 终端挖的"],
+  ["hbmcp", "d93f0b", "用 hb MCP 挖的，算自动操作"],
 ];
 /** 标签没有就建（422 是已经有了） */
 export const ensureLabels = () =>

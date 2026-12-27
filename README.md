@@ -17,9 +17,12 @@ https://raw.githubusercontent.com/Aetherfield/cave-in/main/list.txt
 
 等那一局结束，从游戏里打开「导播台」复制地址，[提一个 Issue](https://github.com/Aetherfield/cave-in/issues/new?template=report.yml)。
 
-CI 会去读这一局的导播台，确认这个人挖过，再把他的节奏和同局其他人放在一起贴出来：间隔、波动、贴着冷却挖的比例、最长一口气挖了多久。
+CI 会去读这一局的导播台，确认这个人挖过，再把他的节奏和同局排名贴出来：最短间隔、中位数、波动、最长一口气挖了多久。
 
-算不算自动操作由维护者看过回放再定。
+## 什么算自动操作
+
+- **[hb](https://github.com/Aetherfield/hb-cli) 的 MCP 算**：挖哪一格是 AI 选的，本人授权过也算
+- 别的由维护者看过回放再定
 
 ## 维护
 
@@ -27,6 +30,9 @@ CI 会去读这一局的导播台，确认这个人挖过，再把他的节奏�
 |---|---|
 | `confirmed` | 进名单，关掉 Issue |
 | `revoked` | 撤掉这个 Issue 的记录，没有别的记录就移出名单 |
+| `官方网页` `hbcli` `hbmcp` | 用什么客户端挖的，打 `confirmed` 时一起记进 `list.json` |
+
+先打客户端，再打 `confirmed`。导播台不记客户端，不确定就不打。
 
 不是自动操作的，直接关掉 Issue。被误判的人在原来的 Issue 里回复就行。
 

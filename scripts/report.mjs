@@ -7,8 +7,12 @@ const NAME = /^[\p{L}\p{N}_.-]{1,60}$/u;
 
 /** 隔得比这久就算歇过了 */
 const REST_MS = 60_000;
-/** 冷却好了以后这么快又挖，算贴着冷却 */
-const TIGHT_MS = 300;
+/**
+ * 原版 hb MCP 挖不了这么快、这么多：两下至少隔 2 秒，每批最多 10 下，每小时最多授权 3 次
+ * （hb-cli 的 internal/mcpserver/kddb.go）。都留了余量给网络和跨整点的那一批。
+ */
+const MCP_GAP_MS = 1500;
+const MCP_HOUR_DIGS = 40;
 /** 挖得比这少，不拿来和别人比 */
 const ENOUGH_DIGS = 20;
 
@@ -63,7 +67,7 @@ const quantile = (sorted, q) => sorted[Math.floor((sorted.length - 1) * q)];
 const median = (values) => quantile([...values].sort((a, b) => a - b), 0.5);
 
 /** 一个人的节奏。用道具炸开的格子（v）不是自己一下一下挖的，不算间隔 */
-function paceOf(digs, cooldown) {
+function paceOf(digs) {
   const times = digs.filter((dig) => !dig.v).map((dig) => dig.t);
   const gaps = times.slice(1).map((t, i) => t - times[i]);
   const working = gaps.filter((gap) => gap <= REST_MS).sort((a, b) => a - b);
@@ -77,8 +81,9 @@ function paceOf(digs, cooldown) {
     digs: digs.length,
     median: working.length ? quantile(working, 0.5) : null,
     spread: working.length ? quantile(working, 0.75) - quantile(working, 0.25) : null,
-    tight: gaps.length ? gaps.filter((gap) => gap <= cooldown + TIGHT_MS).length / gaps.length : null,
+    fastest: working.length ? working[0] : null,
     streak,
+    times,
     gaps,
   };
 }
@@ -95,31 +100,49 @@ export function analyze(replay, name) {
     byPlayer.get(dig.u).push(dig);
   }
   const mine = byPlayer.get(Number(uid)) ?? [];
-  const others = [...byPlayer]
-    .filter(([u, digs]) => u !== Number(uid) && digs.length >= ENOUGH_DIGS)
-    .map(([, digs]) => paceOf(digs, cooldown))
-    .filter((pace) => pace.median !== null);
+  const pace = paceOf(mine);
+  // 同局挖够了的人，他自己也算
+  const field = [...byPlayer.values()].filter((digs) => digs.length >= ENOUGH_DIGS).map(paceOf).filter((each) => each.median !== null);
+  const compare = (pick, order) => {
+    const values = field.map(pick);
+    const own = pick(pace);
+    return {
+      median: values.length ? median(values) : null,
+      rank: mine.length < ENOUGH_DIGS || own === null ? null : 1 + values.filter((value) => (value - own) * order < 0).length,
+    };
+  };
   return {
     uid: Number(uid),
     name: realName,
     cooldown,
-    pace: paceOf(mine, cooldown),
+    pace,
     first: mine[0]?.s,
     last: mine.at(-1)?.s,
-    others: others.length && {
-      count: others.length,
-      digs: median(others.map((p) => p.digs)),
-      median: median(others.map((p) => p.median)),
-      spread: median(others.map((p) => p.spread)),
-      tight: median(others.map((p) => p.tight)),
-      streakDigs: median(others.map((p) => p.streak.digs)),
-      streakMs: median(others.map((p) => p.streak.ms)),
+    count: field.length,
+    ranks: {
+      digs: compare((each) => each.digs, -1),
+      fastest: compare((each) => each.fastest, 1),
+      median: compare((each) => each.median, 1),
+      spread: compare((each) => each.spread, 1),
+      streak: compare((each) => each.streak.digs, -1),
     },
+    notMcp: notMcp(pace),
   };
 }
 
+/** 为什么不会是原版 hb MCP 挖的；排除不了是 null */
+function notMcp({ gaps, times }) {
+  const quick = gaps.filter((gap) => gap < MCP_GAP_MS).length;
+  if (quick > 0) return `有 ${quick} 次间隔不到 ${MCP_GAP_MS / 1000} 秒`;
+  let most = 0;
+  for (let from = 0, to = 0; to < times.length; to++) {
+    while (times[to] - times[from] > 3_600_000) from++;
+    most = Math.max(most, to - from + 1);
+  }
+  return most > MCP_HOUR_DIGS ? `一小时里挖了 ${most} 下` : null;
+}
+
 const seconds = (ms) => (ms === null ? "—" : `${(ms / 1000).toFixed(2)} 秒`);
-const percent = (x) => (x === null ? "—" : `${Math.round(x * 100)}%`);
 const minutes = (ms) => `${(ms / 60_000).toFixed(1)} 分钟`;
 
 const MARK = "<!-- cave-in";
@@ -132,37 +155,40 @@ export function readMark(body) {
 }
 
 export function reportComment(hb, result) {
-  const { pace, others, cooldown } = result;
-  const row = (label, own, rest) => `| ${label} | ${own} | ${others ? rest(others) : "—"} |`;
-  const buckets = [[cooldown + TIGHT_MS, "贴着冷却"], [cooldown + 1000, "慢不到 1 秒"], [cooldown + 5000, "慢 1～5 秒"], [REST_MS, "更久"], [Infinity, "歇了一分钟以上"]];
+  const { pace, cooldown, ranks, count } = result;
+  const row = (label, own, rank, show, end) => `| ${label} | ${own} | ${rank.median === null ? "—" : show(rank.median)} | ${rank.rank === null ? "—" : `第 ${rank.rank} ${end}`} |`;
+  const plain = (value) => value;
+  const buckets = [[cooldown + 500, "冷却 + 0.5 秒以内"], [cooldown + 1000, "冷却 + 0.5～1 秒"], [cooldown + 5000, "冷却 + 1～5 秒"], [REST_MS, "更久"], [Infinity, "歇了一分钟以上"]];
   let from = -Infinity;
-  const spread = buckets.map(([to, label]) => {
-    const count = pace.gaps.filter((gap) => gap > from && gap <= to).length;
+  const distribution = buckets.map(([to, label]) => {
+    const n = pace.gaps.filter((gap) => gap > from && gap <= to).length;
     from = to;
-    return `| ${label} | ${count} |`;
+    return `| ${label} | ${n} |`;
   });
   return [
-    markOf({ hb, uid: result.uid, name: result.name, digs: pace.digs, median: pace.median, spread: pace.spread, tight: pace.tight, streak: pace.streak }),
+    markOf({ hb, uid: result.uid, name: result.name, digs: pace.digs, fastest: pace.fastest, median: pace.median, spread: pace.spread, streak: pace.streak }),
     `**导播台核对过了**：\`${result.name}\`（编号 ${result.uid}）在[这一局](${directorUrl(hb)})挖了 ${pace.digs} 下，从第 ${result.first} 挖到第 ${result.last} 挖。这一局的冷却是 ${cooldown / 1000} 秒。`,
     "",
-    `| | 他 | 其他人的中位数${others ? `（${others.count} 人）` : ""} |`,
-    "|---|---|---|",
-    row("挖了几下", pace.digs, (o) => o.digs),
-    row("间隔中位数", seconds(pace.median), (o) => seconds(o.median)),
-    row("间隔波动（四分位距）", seconds(pace.spread), (o) => seconds(o.spread)),
-    row("贴着冷却挖的", percent(pace.tight), (o) => percent(o.tight)),
-    row("最长一口气", `${pace.streak.digs} 下，${minutes(pace.streak.ms)}`, (o) => `${o.streakDigs} 下，${minutes(o.streakMs)}`),
+    `| | 他 | 同局中位数 | 排名（${count} 人） |`,
+    "|---|---|---|---|",
+    row("挖了几下", pace.digs, ranks.digs, plain, "多"),
+    row("最短间隔", seconds(pace.fastest), ranks.fastest, seconds, "短"),
+    row("间隔中位数", seconds(pace.median), ranks.median, seconds, "短"),
+    row("间隔波动（四分位距）", seconds(pace.spread), ranks.spread, seconds, "整齐"),
+    row("最长一口气", `${pace.streak.digs} 下，${minutes(pace.streak.ms)}`, ranks.streak, (n) => `${n} 下`, "多"),
     "",
     "<details><summary>间隔分布</summary>",
     "",
     "| 间隔 | 次数 |",
     "|---|---|",
-    ...spread,
+    ...distribution,
     "",
     "</details>",
     "",
     ...(pace.digs < ENOUGH_DIGS ? [`只挖了 ${pace.digs} 下，这些数字看不出什么。`, ""] : []),
-    "是不是自动操作由维护者看过回放再定：打 `confirmed` 进名单，不是就直接关掉。",
+    `**客户端**：${result.notMcp ? `${result.notMcp}，不会全是原版 hb MCP 挖的。` : "只看间隔，排除不了 hb MCP。"}官方网页会在冷却好的那一刻自动补发，手快的人间隔也很整齐；hb 终端不补发，会慢一个网络来回。`,
+    "",
+    "维护者看过回放，先打客户端标签（`官方网页`、`hbcli`、`hbmcp`，不确定就不打），再打 `confirmed` 进名单。不是自动操作就直接关掉。",
   ].join("\n");
 }
 
