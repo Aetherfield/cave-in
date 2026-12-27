@@ -16,12 +16,7 @@ const TELEMETRY = process.env.TELEMETRY_URL ?? "https://hb-telemetry.abnt.it";
 /** 他在这一局用 hb 的什么挖了几下，比如 { hbcli: 116 }；没有记录是 {}，读不到是 null */
 export async function hbUsage(hb, uid) {
   try {
-    if (!process.env.TELEMETRY_KEY) throw new Error("没有设 TELEMETRY_KEY");
-    const response = await fetch(`${TELEMETRY}/usage?hb=${hb}&uid=${uid}`, {
-      headers: { Authorization: `Bearer ${process.env.TELEMETRY_KEY}` },
-      redirect: "error",
-      signal: AbortSignal.timeout(20_000),
-    });
+    const response = await fetch(`${TELEMETRY}/usage?hb=${hb}&uid=${uid}`, { signal: AbortSignal.timeout(20_000) });
     if (!response.ok) throw new Error(`回了 ${response.status}`);
     return usageOf(await response.json());
   } catch (error) {
