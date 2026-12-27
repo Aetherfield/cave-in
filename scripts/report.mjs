@@ -154,7 +154,8 @@ export function readMark(body) {
   return json ? JSON.parse(json) : null;
 }
 
-export function reportComment(hb, result) {
+/** usage 是 hb 遥测（clients.mjs 的 hbUsage） */
+export function reportComment(hb, result, usage) {
   const { pace, cooldown, ranks, count } = result;
   const row = (label, own, rank, show, end) => `| ${label} | ${own} | ${rank.median === null ? "—" : show(rank.median)} | ${rank.rank === null ? "—" : `第 ${rank.rank} ${end}`} |`;
   const plain = (value) => value;
@@ -166,7 +167,7 @@ export function reportComment(hb, result) {
     return `| ${label} | ${n} |`;
   });
   return [
-    markOf({ hb, uid: result.uid, name: result.name, digs: pace.digs, fastest: pace.fastest, median: pace.median, spread: pace.spread, streak: pace.streak }),
+    markOf({ hb, uid: result.uid, name: result.name, digs: pace.digs, fastest: pace.fastest, median: pace.median, spread: pace.spread, streak: pace.streak, ...(usage && Object.keys(usage).length ? { usage } : {}) }),
     `**导播台核对过了**：\`${result.name}\`（编号 ${result.uid}）在[这一局](${directorUrl(hb)})挖了 ${pace.digs} 下，从第 ${result.first} 挖到第 ${result.last} 挖。这一局的冷却是 ${cooldown / 1000} 秒。`,
     "",
     `| | 他 | 同局中位数 | 排名（${count} 人） |`,
@@ -186,10 +187,20 @@ export function reportComment(hb, result) {
     "</details>",
     "",
     ...(pace.digs < ENOUGH_DIGS ? [`只挖了 ${pace.digs} 下，这些数字看不出什么。`, ""] : []),
-    `**客户端**：${result.notMcp ? `${result.notMcp}，不会全是原版 hb-cli MCP 挖的（lab 另说）。` : "只看间隔，排除不了 hb-cli MCP。"}官方网页会在冷却好的那一刻自动补发，手快的人间隔也很整齐；hb-cli 终端不补发，会慢一个网络来回。`,
+    `**hb 遥测**：${usageText(usage, pace.digs)}`,
     "",
-    "维护者看过回放，先打客户端标签（`官方网页` 或 `hbcli` 开头的那几个，不确定就不打），再打 `confirmed` 进名单。不是自动操作就直接关掉。",
+    `**只看间隔**：${result.notMcp ? `${result.notMcp}，不会全是原版 hb-cli MCP 挖的（lab 另说）。` : "只看间隔，排除不了 hb-cli MCP。"}官方网页会在冷却好的那一刻自动补发，手快的人间隔也很整齐；hb-cli 终端不补发，会慢一个网络来回。`,
+    "",
+    "维护者看过回放，核对客户端标签（遥测里有的已经打上了，别的不确定就不打），再打 `confirmed` 进名单。不是自动操作就直接关掉。",
   ].join("\n");
+}
+
+function usageText(usage, digs) {
+  if (!usage) return "这次没读到。";
+  const entries = Object.entries(usage);
+  if (!entries.length) return "没有他在这一局的记录。没有记录不代表没用 hb。";
+  const total = entries.reduce((sum, [, n]) => sum + n, 0);
+  return `${entries.map(([name, n]) => `\`${name}\` ${n} 下`).join("，")}，一共 ${total} 下；导播台里是 ${digs} 下。`;
 }
 
 export const problemComment = (message) => `${MARK} -->\n**没核对成**：${message}`;

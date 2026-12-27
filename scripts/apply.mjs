@@ -1,7 +1,8 @@
 // 维护者打了 confirmed / revoked：改名单、提交、回一句。
 import { execFileSync } from "node:child_process";
 import { readFileSync, writeFileSync } from "node:fs";
-import { clientNames, closeIssue, event, ourComment, removeLabel, say } from "./github.mjs";
+import { clientNames } from "./clients.mjs";
+import { closeIssue, event, ourComment, removeLabel, say } from "./github.mjs";
 import { confirm, renderJson, renderText, revoke } from "./list.mjs";
 import { parseReport, readMark, ReportError } from "./report.mjs";
 
